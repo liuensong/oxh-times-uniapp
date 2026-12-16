@@ -1,0 +1,17 @@
+{
+  "name": "牛马工时小助手",
+  "appid": "wx106d6177767d2020",
+  "description": "OXH TIMES - 周考勤工时统计，自动核算日均工时，支持多周记录",
+  "versionName": "1.0.3",
+  "versionCode": "100",
+  "vueVersion": "3",
+  "mp-weixin": {
+    "appid": "wx106d6177767d2020",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "minified": true
+    },
+    "usingComponents": true
+  }
+}
