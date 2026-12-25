@@ -39,7 +39,7 @@
           @input="onTargetInput"
           @blur="commitTarget"
         />
-        <text class="setting-label">目标日均(h)</text>
+        <text class="setting-label">目标日均工时</text>
       </view>
     </view>
 
@@ -147,8 +147,11 @@
         <text class="stat-label">已累计工时</text>
       </view>
       <view class="stat-item">
-        <text class="stat-value" :class="stats.avg >= targetNum ? 'text-green' : 'text-red'">{{ fmtHour(stats.avg) }}</text>
-        <text class="stat-label">当前日均(h)</text>
+        <view class="stat-value duration-value" :class="stats.avg >= targetNum ? 'text-green' : 'text-red'">
+          <text class="duration-number">{{ fmtHour(stats.avg) }}</text>
+          <text class="duration-unit">小时</text>
+        </view>
+        <text class="stat-label">当前日均工时</text>
       </view>
     </view>
 
