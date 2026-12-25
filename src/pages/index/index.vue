@@ -522,21 +522,23 @@ export default {
   border: none;
 }
 
-// 设置：三项横排，控件在上标题在下，整体居中
+// 设置：三项横排，样式与底部统计卡片保持一致
 .settings {
   display: flex;
-  justify-content: space-around;
-  gap: 24rpx;
+  gap: 10rpx;
   margin-bottom: 20rpx;
-  background: #fff;
-  border-radius: 12rpx;
-  padding: 20rpx;
 }
 .setting-item {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10rpx;
+  gap: 4rpx;
+  padding: 14rpx 8rpx;
+  background: #fff;
+  border: 1px solid #e7ecf3;
+  border-radius: 12rpx;
+  box-sizing: border-box;
 }
 .setting-label {
   font-size: 24rpx;

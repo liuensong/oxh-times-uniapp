@@ -98,10 +98,16 @@ const _sfc_main = {
         if (r.status !== "leave") return s + 1;
         return s;
       }, 0) - weekData.reduce((s, r) => s + (utils_time.calcRow(r) ?? 0), 0);
-      let suggestEndStr = "";
+      const suggestEndByDate = {};
       if (suggestableDates.size > 0 && needRemain > 0) {
         const perNeed = needRemain / suggestableDates.size;
-        suggestEndStr = utils_time.minutesToTime(utils_time.timeToMinutes(def.start) + perNeed);
+        weekData.forEach((row) => {
+          if (!suggestableDates.has(row.date)) return;
+          const startMinutes = utils_time.timeToMinutes(row.start);
+          if (startMinutes != null) {
+            suggestEndByDate[row.date] = utils_time.minutesToTime(startMinutes + perNeed);
+          }
+        });
       }
       let di = 0;
       this.rows = weekList.map((day) => {
@@ -120,7 +126,7 @@ const _sfc_main = {
           // 选择器显示值：下班为空时展示预填（建议/默认），仅展示不写入存储
           start: row.start,
           end: row.end,
-          endDisplay: isSuggest ? suggestEndStr : isDefEnd ? def.end : "",
+          endDisplay: isSuggest ? suggestEndByDate[row.date] : isDefEnd ? def.end : "",
           endIsSuggest: !!isSuggest,
           endIsDefault: !!isDefEnd,
           duration: h !== null ? utils_time.durationParts(h) : null

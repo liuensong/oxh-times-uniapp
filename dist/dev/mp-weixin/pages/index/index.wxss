@@ -72,20 +72,26 @@
 .week-nav.disabled.data-v-83a5a03c {
   color: #ccc;
 }
+.week-nav.data-v-83a5a03c::after,
+.mini-btn.data-v-83a5a03c::after {
+  border: none;
+}
 .settings.data-v-83a5a03c {
   display: flex;
-  justify-content: space-around;
-  gap: 24rpx;
+  gap: 10rpx;
   margin-bottom: 20rpx;
-  background: #fff;
-  border-radius: 12rpx;
-  padding: 20rpx;
 }
 .setting-item.data-v-83a5a03c {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10rpx;
+  gap: 4rpx;
+  padding: 14rpx 8rpx;
+  background: #fff;
+  border: 1px solid #e7ecf3;
+  border-radius: 12rpx;
+  box-sizing: border-box;
 }
 .setting-label.data-v-83a5a03c {
   font-size: 24rpx;
