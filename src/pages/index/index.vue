@@ -272,10 +272,16 @@ export default {
         if (r.status !== "leave") return s + 1;
         return s;
       }, 0) - weekData.reduce((s, r) => s + (calcRow(r) ?? 0), 0);
-      let suggestEndStr = "";
+      const suggestEndByDate = {};
       if (suggestableDates.size > 0 && needRemain > 0) {
         const perNeed = needRemain / suggestableDates.size;
-        suggestEndStr = minutesToTime(timeToMinutes(def.start) + perNeed);
+        weekData.forEach(row => {
+          if (!suggestableDates.has(row.date)) return;
+          const startMinutes = timeToMinutes(row.start);
+          if (startMinutes != null) {
+            suggestEndByDate[row.date] = minutesToTime(startMinutes + perNeed);
+          }
+        });
       }
 
       let di = 0;
@@ -296,7 +302,7 @@ export default {
           // 选择器显示值：下班为空时展示预填（建议/默认），仅展示不写入存储
           start: row.start,
           end: row.end,
-          endDisplay: isSuggest ? suggestEndStr : (isDefEnd ? def.end : ""),
+          endDisplay: isSuggest ? suggestEndByDate[row.date] : (isDefEnd ? def.end : ""),
           endIsSuggest: !!isSuggest,
           endIsDefault: !!isDefEnd,
           duration: h !== null ? durationParts(h) : null
