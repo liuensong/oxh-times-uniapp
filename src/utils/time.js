@@ -14,8 +14,25 @@ export function timeToHour(t) {
   return h + m / 60;
 }
 
+export function timeToMinutes(t) {
+  if (!t || !isValidTime(t)) return null;
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
+export function hoursToMinutes(h) {
+  const value = Number(h);
+  return Number.isFinite(value) ? Math.trunc(value * 60) : 0;
+}
+
 export function hourToTime(h) {
-  let total = Math.round(h * 60);
+  let total = hoursToMinutes(h);
+  total = ((total % 1440) + 1440) % 1440;
+  return `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
+}
+
+export function minutesToTime(minutes) {
+  let total = Math.trunc(Number(minutes) || 0);
   total = ((total % 1440) + 1440) % 1440;
   return `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
 }
@@ -161,14 +178,24 @@ export function fmtHour(v) {
   return String(limit1(v));
 }
 
+export function durationParts(minutes) {
+  const total = Math.max(0, Math.trunc(Number(minutes) || 0));
+  const minuteValue = total % 60;
+  return {
+    hours: Math.floor(total / 60),
+    hasMinutes: minuteValue > 0,
+    minuteText: minuteValue > 0 ? pad2(minuteValue) : ""
+  };
+}
+
 export function calcRow(row) {
   if (row.status === "halfLeave" || row.status === "leave") return null;
   const s = row.start || DEFAULT_START;
   const e = row.end;
-  const sh = timeToHour(s);
-  const eh = timeToHour(e);
-  if (sh == null || eh == null) return null;
-  let h = eh - sh;
-  if (h < 0) h += 24; // 下班早于上班视为次日
-  return h; // 保留原始精度参与累加，显示时再截断
+  const startMinutes = timeToMinutes(s);
+  const endMinutes = timeToMinutes(e);
+  if (startMinutes == null || endMinutes == null) return null;
+  let minutes = endMinutes - startMinutes;
+  if (minutes < 0) minutes += 24 * 60; // 下班早于上班视为次日
+  return minutes;
 }

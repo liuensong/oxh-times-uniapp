@@ -1,0 +1,15 @@
+
+page {
+  background: #f4f7fa;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.text-green { color: #229955;
+}
+.text-red { color: #c00;
+}
+.text-orange { color: #cc7722;
+}
+.text-gray { color: #777;
+}
+page{--status-bar-height:25px;--top-window-height:0px;--window-top:0px;--window-bottom:0px;--window-left:0px;--window-right:0px;--window-magin:0px}[data-c-h="true"]{display: none !important;}

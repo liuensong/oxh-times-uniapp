@@ -1,0 +1,11 @@
+{
+  "pages": [
+    "pages/index/index"
+  ],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "牛马工时小助手",
+    "backgroundColor": "#f4f7fa"
+  },
+  "usingComponents": {}
+}

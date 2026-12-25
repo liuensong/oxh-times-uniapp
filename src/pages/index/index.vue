@@ -51,8 +51,8 @@
         <text class="col-label col-time">上班</text>
         <text class="col-label col-time">下班</text>
         <text class="col-label col-status">状态</text>
-        <text class="col-label col-hours">工时</text>
-        <text class="col-label col-op">操作</text>
+        <text :class="['col-label', 'col-hours', { 'col-hours-expanded': hideOperationColumn }]">工时</text>
+        <text :class="['col-label', 'col-op', { 'col-op-hidden': hideOperationColumn }]">操作</text>
       </view>
     </view>
 
@@ -102,10 +102,18 @@
                 </view>
               </picker>
             </view>
-            <view class="col col-hours">
-              <text class="hours-val">{{ row.hoursText }}</text>
+            <view :class="['col', 'col-hours', { 'col-hours-expanded': hideOperationColumn }]">
+              <text v-if="row.duration" class="hours-val">
+                <text class="duration-number">{{ row.duration.hours }}</text>
+                <text class="duration-unit">时</text>
+                <template v-if="row.duration.hasMinutes">
+                  <text class="duration-number">{{ row.duration.minuteText }}</text>
+                  <text class="duration-unit">分</text>
+                </template>
+              </text>
+              <text v-else class="hours-val">-</text>
             </view>
-            <view class="col col-op">
+            <view :class="['col', 'col-op', { 'col-op-hidden': hideOperationColumn }]">
               <text class="row-reset" @tap="resetRow(i)">重置</text>
             </view>
           </view>
@@ -117,12 +125,26 @@
     <!-- 统计：数字在上，标题在下 -->
     <view class="stat-grid">
       <view class="stat-item">
-        <text class="stat-value">{{ fmtHour(stats.totalTarget) }}</text>
-        <text class="stat-label">目标总工时(h)</text>
+        <view class="stat-value duration-value">
+          <text class="duration-number">{{ stats.totalTargetDuration.hours }}</text>
+          <text class="duration-unit">时</text>
+          <template v-if="stats.totalTargetDuration.hasMinutes">
+            <text class="duration-number">{{ stats.totalTargetDuration.minuteText }}</text>
+            <text class="duration-unit">分</text>
+          </template>
+        </view>
+        <text class="stat-label">目标总工时</text>
       </view>
       <view class="stat-item">
-        <text class="stat-value" :class="stats.totalHour >= stats.totalTarget ? 'text-green' : 'text-red'">{{ fmtHour(stats.totalHour) }}</text>
-        <text class="stat-label">已累计工时(h)</text>
+        <view class="stat-value duration-value" :class="stats.totalMinutes >= stats.totalTargetMinutes ? 'text-green' : 'text-red'">
+          <text class="duration-number">{{ stats.totalDuration.hours }}</text>
+          <text class="duration-unit">时</text>
+          <template v-if="stats.totalDuration.hasMinutes">
+            <text class="duration-number">{{ stats.totalDuration.minuteText }}</text>
+            <text class="duration-unit">分</text>
+          </template>
+        </view>
+        <text class="stat-label">已累计工时</text>
       </view>
       <view class="stat-item">
         <text class="stat-value" :class="stats.avg >= targetNum ? 'text-green' : 'text-red'">{{ fmtHour(stats.avg) }}</text>
@@ -140,9 +162,9 @@
 <script>
 import {
   DEFAULT_START, DEFAULT_END, DEFAULT_TARGET,
-  timeToHour, hourToTime,
+  timeToMinutes, hoursToMinutes, minutesToTime,
   dateKey, weekKey, weekDaysFromMonday, isoWeekInfo, getDefaults, weekDataFor,
-  limit1, fmtHour, calcRow
+  limit1, fmtHour, durationParts, calcRow
 } from "@/utils/time.js";
 import { loadAll, saveAll } from "@/utils/storage.js";
 
@@ -168,7 +190,9 @@ export default {
       allData: { weeks: {}, defaults: {}, target: DEFAULT_TARGET },
       touchStartX: null,
       // 周切换动画方向：prev=滑入自左，next=滑入自右
-      slideDir: "next"
+      slideDir: "next",
+      // 独立控制操作列显示，保留操作列原有样式
+      hideOperationColumn: true
     };
   },
 
@@ -183,30 +207,36 @@ export default {
     targetNum() {
       return limit1(Number(this.targetStr) || 0);
     },
-    // 统计：与扩展 render() 的计算一致
+    // 统计：与扩展 render() 的计算一致，内部统一使用分钟
     stats() {
-      let totalHour = 0;
+      let totalMinutes = 0;
       let shouldCountDay = 0;
       let finishedDayCount = 0;
       const suggestable = [];
       let priorFinished = false;
       const dataRows = this.rows.filter(r => !r.weekend);
       for (const row of dataRows) {
-        const h = calcRow(row);
+        const minutes = calcRow(row);
         if (row.status === "halfLeave") shouldCountDay += 0.5;
         else if (row.status !== "leave") shouldCountDay += 1;
-        if (h !== null) {
-          totalHour += h;
+        if (minutes !== null) {
+          totalMinutes += minutes;
           finishedDayCount += 1;
           priorFinished = true;
         } else if (row.status === "normal" && priorFinished) {
           suggestable.push(row);
         }
       }
-      const target = this.targetNum;
-      const totalTarget = target * shouldCountDay;
-      const avg = finishedDayCount > 0 ? totalHour / finishedDayCount : 0;
-      return { totalHour, totalTarget, avg };
+      const targetMinutes = hoursToMinutes(this.targetNum);
+      const totalTargetMinutes = targetMinutes * shouldCountDay;
+      const avg = finishedDayCount > 0 ? totalMinutes / finishedDayCount / 60 : 0;
+      return {
+        totalMinutes,
+        totalTargetMinutes,
+        totalTargetDuration: durationParts(totalTargetMinutes),
+        totalDuration: durationParts(totalMinutes),
+        avg
+      };
     }
   },
 
@@ -236,7 +266,8 @@ export default {
         if (h !== null) priorFinished = true;
         else if (row.status === "normal" && priorFinished) suggestableDates.add(row.date);
       });
-      const needRemain = target * weekData.reduce((s, r) => {
+      const targetMinutes = hoursToMinutes(target);
+      const needRemain = targetMinutes * weekData.reduce((s, r) => {
         if (r.status === "halfLeave") return s + 0.5;
         if (r.status !== "leave") return s + 1;
         return s;
@@ -244,7 +275,7 @@ export default {
       let suggestEndStr = "";
       if (suggestableDates.size > 0 && needRemain > 0) {
         const perNeed = needRemain / suggestableDates.size;
-        suggestEndStr = hourToTime(timeToHour(def.start) + perNeed);
+        suggestEndStr = minutesToTime(timeToMinutes(def.start) + perNeed);
       }
 
       let di = 0;
@@ -268,7 +299,7 @@ export default {
           endDisplay: isSuggest ? suggestEndStr : (isDefEnd ? def.end : ""),
           endIsSuggest: !!isSuggest,
           endIsDefault: !!isDefEnd,
-          hoursText: h !== null ? fmtHour(h) : "-"
+          duration: h !== null ? durationParts(h) : null
         };
       });
     },
@@ -652,7 +683,9 @@ export default {
 .col-time { width: 196rpx; justify-content: center; }
 .col-status { flex: 1; justify-content: center; }
 .col-hours { width: 96rpx; justify-content: center; }
+.col-hours-expanded { width: 180rpx; }
 .col-op { width: 84rpx; justify-content: center; }
+.col-op-hidden { display: none; }
 
 .status-chip {
   display: flex;
@@ -692,6 +725,18 @@ export default {
   font-weight: 700;
   color: #223;
   line-height: 44rpx;
+}
+.duration-number {
+  font-weight: 700;
+}
+.duration-unit {
+  color: #7c8aa0;
+  font-weight: 400;
+}
+.duration-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
 }
 
 .row-reset {
