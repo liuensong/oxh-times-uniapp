@@ -517,6 +517,10 @@ export default {
   border-radius: 8rpx;
   &.disabled { color: #ccc; }
 }
+.week-nav::after,
+.mini-btn::after {
+  border: none;
+}
 
 // 设置：三项横排，控件在上标题在下，整体居中
 .settings {
